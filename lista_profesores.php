@@ -22,7 +22,9 @@ $res = $conn->query("SELECT p.id, u.nombre_completo, p.especialidad, p.telefono
 
 <!DOCTYPE html>
 <html>
-<head><title>Profesores</title>
+<head>
+    <title>Profesores</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 </head>
 <body>
@@ -81,6 +83,40 @@ $res = $conn->query("SELECT p.id, u.nombre_completo, p.especialidad, p.telefono
         .btn-delete:hover {
             background: #990000;
         }
+        /* 📱 Estilos responsive */
+@media (max-width: 768px) {
+    body {
+        padding: 10px;
+        font-size: 14px;
+    }
+
+    table {
+        width: 100%;
+        font-size: 12px;
+    }
+
+    th, td {
+        padding: 6px;
+        word-wrap: break-word;
+    }
+
+    h2, h3 {
+        font-size: 18px;
+    }
+
+    .button, .volver, input[type="submit"] {
+        width: 90%;
+        display: block;
+        margin: 10px auto;
+        font-size: 14px;
+    }
+
+    select, input, textarea {
+        width: 90%;
+        font-size: 14px;
+    }
+}
+
     </style>
 <table border="1" cellpadding="8">
     <tr><th>ID</th><th>Nombre</th><th>Especialidad</th><th>Teléfono</th><th>Acciones</th></tr>

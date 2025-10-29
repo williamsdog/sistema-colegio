@@ -53,6 +53,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Editar Estudiante</title>
     <style>
         body {
@@ -109,6 +111,40 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         .btn-cancel:hover {
             background: #990000;
         }
+        /* 📱 Estilos responsive */
+@media (max-width: 768px) {
+    body {
+        padding: 10px;
+        font-size: 14px;
+    }
+
+    table {
+        width: 100%;
+        font-size: 12px;
+    }
+
+    th, td {
+        padding: 6px;
+        word-wrap: break-word;
+    }
+
+    h2, h3 {
+        font-size: 18px;
+    }
+
+    .button, .volver, input[type="submit"] {
+        width: 90%;
+        display: block;
+        margin: 10px auto;
+        font-size: 14px;
+    }
+
+    select, input, textarea {
+        width: 90%;
+        font-size: 14px;
+    }
+}
+
     </style>
 </head>
 <body>
@@ -125,8 +161,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         <label>Fecha de Nacimiento</label>
         <input type="date" name="fecha_nacimiento" value="<?php echo $estudiante['fecha_nacimiento']; ?>" required>
 
-        <button type="submit" class="btn">💾 Guardar Cambios</button>
-        <a href="lista_estudiantes.php" class="btn btn-cancel">❌ Cancelar</a>
+        <button type="submit" class="btn"><center>💾 Guardar Cambios    </center></button>
+        <a href="lista_estudiantes.php" class="btn btn-cancel"><center>❌ Cancelar</center></a>
     </form>
 </div>
 

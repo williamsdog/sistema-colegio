@@ -31,7 +31,10 @@ $cursos = $conn->query("SELECT * FROM cursos");
 <!DOCTYPE html>
 <html>
 <head>
+
     <title>Lista de Cursos</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -84,6 +87,40 @@ $cursos = $conn->query("SELECT * FROM cursos");
         .btn-delete:hover {
             background: #990000;
         }
+        /* 📱 Estilos responsive */
+@media (max-width: 768px) {
+    body {
+        padding: 10px;
+        font-size: 14px;
+    }
+
+    table {
+        width: 100%;
+        font-size: 12px;
+    }
+
+    th, td {
+        padding: 6px;
+        word-wrap: break-word;
+    }
+
+    h2, h3 {
+        font-size: 18px;
+    }
+
+    .button, .volver, input[type="submit"] {
+        width: 90%;
+        display: block;
+        margin: 10px auto;
+        font-size: 14px;
+    }
+
+    select, input, textarea {
+        width: 90%;
+        font-size: 14px;
+    }
+}
+
     </style>
 </head>
 <body >

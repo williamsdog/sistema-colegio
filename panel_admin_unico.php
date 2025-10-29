@@ -136,6 +136,8 @@ if (isset($_POST["asignar_estudiante"])) {
 <html>
 <head>
     <title>Panel del Administrador</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <style>
          
         body { font-family: Arial; background: #f3f3f3; text-align: center; background-image: url(asdasd.jpg);}
@@ -160,6 +162,40 @@ if (isset($_POST["asignar_estudiante"])) {
             box-shadow: 0 0 10px #999;
             text-align: left;
         }
+        /* 📱 Estilos responsive */
+@media (max-width: 768px) {
+    body {
+        padding: 10px;
+        font-size: 14px;
+    }
+
+    table {
+        width: 100%;
+        font-size: 12px;
+    }
+
+    th, td {
+        padding: 6px;
+        word-wrap: break-word;
+    }
+
+    h2, h3 {
+        font-size: 18px;
+    }
+
+    .button, .volver, input[type="submit"] {
+        width: 90%;
+        display: block;
+        margin: 10px auto;
+        font-size: 14px;
+    }
+
+    select, input, textarea {
+        width: 90%;
+        font-size: 14px;
+    }
+}
+
         input, select, textarea {
             width: 100%; padding: 8px; margin: 5px 0;
         }
@@ -386,6 +422,82 @@ new Chart(ctx<?php echo $index; ?>, {
 <?php endforeach; ?>
 </script>
 
+<?php
+// ==================== 📊 RANKING DE ESTUDIANTES ====================
+
+// Consulta para obtener los promedios de los estudiantes
+$sqlRanking = "SELECT u.nombre_completo, c.nombre AS curso, c.paralelo, 
+                      ROUND(AVG(n.promedio),2) AS promedio_general
+               FROM notas n
+               JOIN inscripciones i ON i.id = n.id_inscripcion
+               JOIN estudiantes e ON e.id = i.id_estudiante
+               JOIN usuarios u ON u.id = e.id_usuario
+               JOIN cursos c ON i.id_curso = c.id
+               GROUP BY u.nombre_completo, c.nombre, c.paralelo
+               ORDER BY promedio_general DESC
+               LIMIT 10";
+$ranking = $conn->query($sqlRanking);
+?>
+
+<div class="ranking-section">
+    <h2>🏆 Ranking de los Mejores Estudiantes</h2>
+    <table class="ranking-tabla">
+        <tr>
+            <th>Posición</th>
+            <th>Nombre del Estudiante</th>
+            <th>Curso</th>
+            <th>Promedio General</th>
+        </tr>
+        <?php 
+        $pos = 1;
+        while ($row = $ranking->fetch_assoc()):
+        ?>
+        <tr>
+            <td><strong>#<?= $pos++; ?></strong></td>
+            <td><?= htmlspecialchars($row['nombre_completo']); ?></td>
+            <td><?= $row['curso'] . " " . $row['paralelo']; ?></td>
+            <td><strong style="color:#004080;"><?= $row['promedio_general']; ?></strong></td>
+        </tr>
+        <?php endwhile; ?>
+    </table>
+</div>
+
+<style>
+/* ==================== ESTILO DEL RANKING ==================== */
+.ranking-section {
+    width: 80%;
+    margin: 40px auto;
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 25px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    text-align: center;
+}
+.ranking-section h2 {
+    color: #002244;
+    margin-bottom: 20px;
+}
+.ranking-tabla {
+    width: 100%;
+    border-collapse: collapse;
+}
+.ranking-tabla th {
+    background: #004080;
+    color: white;
+    padding: 10px;
+    font-size: 16px;
+}
+.ranking-tabla td {
+    padding: 10px;
+    border-bottom: 1px solid #ccc;
+}
+.ranking-tabla tr:nth-child(even) {
+    background: #f4f4f9;
+}
+.ranking-tabla tr:hover {
+    background: #ffe6e6;
+}
+</style>
 </body>
 
 </html>

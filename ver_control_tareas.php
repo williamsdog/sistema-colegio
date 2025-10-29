@@ -9,55 +9,56 @@ if (!isset($_SESSION["usuario"]) || $_SESSION["rol"] != "profesor") {
 
 $id_asignacion = $_GET["id_asignacion"];
 
-// ✅ Filtrar por título o fecha
-$filtro_titulo = $_GET["titulo"] ?? "";
-$filtro_fecha = $_GET["fecha"] ?? "";
+// ✅ Obtener todos los títulos de tareas (temas) de esa asignación
+$sql_temas = "SELECT DISTINCT titulo FROM control_tareas WHERE id_asignacion = ? ORDER BY fecha ASC";
+$stmt = $conn->prepare($sql_temas);
+$stmt->bind_param("i", $id_asignacion);
+$stmt->execute();
+$res_temas = $stmt->get_result();
 
-$sql = "SELECT u.nombre_completo, ct.titulo, ct.puntuacion, ct.fecha
+$temas = [];
+while ($t = $res_temas->fetch_assoc()) {
+    $temas[] = $t["titulo"];
+}
+
+//  Obtener las tareas con puntuaciones
+$sql = "SELECT u.id, u.nombre_completo, ct.titulo, ct.puntuacion
         FROM control_tareas ct
         JOIN estudiantes e ON e.id = ct.id_estudiante
         JOIN usuarios u ON u.id = e.id_usuario
-        WHERE ct.id_asignacion = ?";
-
-$params = [$id_asignacion];
-$types = "i";
-
-if (!empty($filtro_titulo)) {
-    $sql .= " AND ct.titulo LIKE ?";
-    $params[] = "%$filtro_titulo%";
-    $types .= "s";
-}
-
-if (!empty($filtro_fecha)) {
-    $sql .= " AND ct.fecha = ?";
-    $params[] = $filtro_fecha;
-    $types .= "s";
-}
-
-$sql .= " ORDER BY ct.fecha DESC";
+        WHERE ct.id_asignacion = ?
+        ORDER BY u.nombre_completo, ct.fecha ASC";
 
 $stmt = $conn->prepare($sql);
-$stmt->bind_param($types, ...$params);
+$stmt->bind_param("i", $id_asignacion);
 $stmt->execute();
-$tareas = $stmt->get_result();
+$res = $stmt->get_result();
+
+// 📌 Organizar datos por estudiante y tema
+$estudiantes = [];
+while ($row = $res->fetch_assoc()) {
+    $id = $row["id"];
+    $nombre = $row["nombre_completo"];
+    $titulo = $row["titulo"];
+    $puntuacion = $row["puntuacion"];
+
+    if (!isset($estudiantes[$id])) {
+        $estudiantes[$id] = ["nombre" => $nombre, "puntos" => []];
+    }
+    $estudiantes[$id]["puntos"][$titulo] = $puntuacion;
+}
 ?>
 
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Historial de Control de Tareas</title>
     <style>
         body { font-family: Arial, sans-serif; background: #f4f4f9; padding: 20px; }
         h2 { text-align: center; color: #002244; }
-        form { text-align: center; margin-bottom: 20px; }
-        input[type="text"], input[type="date"] {
-            padding: 8px; margin: 5px; border-radius: 6px; border: 1px solid #ccc;
-        }
-        input[type="submit"] {
-            padding: 8px 16px; background: #004080; color: white; border: none; border-radius: 6px; cursor: pointer;
-        }
-        input[type="submit"]:hover { background: #cc0000; }
         table { width: 95%; margin: auto; border-collapse: collapse; background: white;
                 box-shadow: 0px 4px 12px rgba(0,0,0,0.3); }
         th, td { border: 1px solid #ccc; padding: 10px; text-align: center; }
@@ -66,41 +67,79 @@ $tareas = $stmt->get_result();
         .volver { display: block; text-align: center; margin: 20px auto; padding: 10px 20px;
                   background: #444; color: white; border-radius: 8px; text-decoration: none; }
         .volver:hover { background: #222; }
+        /* 📱 Estilos responsive */
+@media (max-width: 768px) {
+    body {
+        padding: 10px;
+        font-size: 14px;
+    }
+
+    table {
+        width: 100%;
+        font-size: 12px;
+    }
+
+    th, td {
+        padding: 6px;
+        word-wrap: break-word;
+    }
+
+    h2, h3 {
+        font-size: 18px;
+    }
+
+    .button, .volver, input[type="submit"] {
+        width: 90%;
+        display: block;
+        margin: 10px auto;
+        font-size: 14px;
+    }
+
+    select, input, textarea {
+        width: 90%;
+        font-size: 14px;
+    }
+}
+
     </style>
 </head>
 <body>
 
-<h2>📑 Historial de Control de Tareas</h2>
-
-<form method="GET">
-    <input type="hidden" name="id_asignacion" value="<?= $id_asignacion ?>">
-    <input type="text" name="titulo" placeholder="Buscar por título" value="<?= htmlspecialchars($filtro_titulo) ?>">
-    <input type="date" name="fecha" value="<?= htmlspecialchars($filtro_fecha) ?>">
-    <input type="submit" value="🔍 Filtrar">
-</form>
+<h2>📑 Control de Tareas</h2>
 
 <table>
     <tr>
         <th>Estudiante</th>
-        <th>Título</th>
-        <th>Puntuación</th>
-        <th>Fecha</th>
+        <?php foreach ($temas as $titulo): ?>
+            <th><?= htmlspecialchars($titulo) ?></th>
+        <?php endforeach; ?>
+        <th>Promedio Final</th>
     </tr>
-    <?php if ($tareas->num_rows > 0): ?>
-        <?php while ($row = $tareas->fetch_assoc()): ?>
-        <tr>
-            <td><?= $row["nombre_completo"]; ?></td>
-            <td><?= $row["titulo"]; ?></td>
-            <td><?= $row["puntuacion"]; ?></td>
-            <td><?= $row["fecha"]; ?></td>
-        </tr>
-        <?php endwhile; ?>
-    <?php else: ?>
-        <tr><td colspan="4">❌ No se encontraron registros</td></tr>
-    <?php endif; ?>
+
+    <?php foreach ($estudiantes as $datos): ?>
+    <tr>
+        <td><?= $datos["nombre"]; ?></td>
+        <?php
+            $sum = 0; $count = 0;
+            foreach ($temas as $titulo):
+                $punto = $datos["puntos"][$titulo] ?? "-";
+                if ($punto !== "-") { $sum += $punto; $count++; }
+        ?>
+            <td><?= $punto ?></td>
+        <?php endforeach; ?>
+        <td><strong>
+            <?= $count > 0 ? round($sum / $count, 2) : "-" ?>
+        </strong></td>
+    </tr>
+    <?php endforeach; ?>
 </table>
 
 <a href="panel_profesor.php" class="volver">⬅️ Volver al Panel</a>
+<a href="exportar_control_tareas.php?id_asignacion=<?= $id_asignacion ?>" 
+   style="display:inline-block; margin:15px auto; padding:10px 20px; background:#004080; color:white; text-decoration:none; border-radius:6px;">
+   📥 Descargar Excel
+</a>
+
 
 </body>
 </html>

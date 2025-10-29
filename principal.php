@@ -46,7 +46,9 @@ $gestion = $insc["gestion"];
 <html>
 <head>
     <title>Panel del Estudiante</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <div style="margin: 20px;">
+       
     <a class="button" href="tarea_estudiante.php">📚 Ver Tareas</a>
     <br></br>
     <a class="button" href="mis_tareas_calificadas.php">📑 Mis Tareas y Calificaciones</a>
@@ -55,18 +57,132 @@ $gestion = $insc["gestion"];
 </div>
 
     <style>
-        body { font-family: Arial; text-align: center; background: #f9f9f9; }
-        table { margin: auto; border-collapse: collapse; width: 80%; }
-        th, td { padding: 10px; border: 1px solid #ccc; }
-        th { background: #004080; color: white; }
+        body { 
+            font-family: Arial; 
+            text-align: center; 
+            background: linear-gradient(135deg, #e8f0ff, #ffffff); /* tonos suaves azul y blanco */
+            margin: 0;
+            padding: 0;
+        }
+        table { 
+            margin: auto; 
+            border-collapse: collapse; 
+            width: 80%; 
+            background: white; 
+            border-radius: 10px;
+            box-shadow: 0px 4px 10px rgba(0,0,0,0.2);
+        }
+        th, td { 
+            padding: 10px; 
+            border: 1px solid #ccc; 
+        }
+        th { 
+            background: #004080; 
+            color: white; 
+        }
+        /* 📸 Foto del estudiante */
+        .foto-estudiante {
+            position: absolute;
+            top: 20px;
+            right: 40px;
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid white;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        }
+        .subir-foto {
+            position: absolute;
+            top: 130px;
+            right: 45px;
+            font-size: 13px;
+            background: #004080;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 5px 10px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        .subir-foto:hover {
+            background: #cc0000;
+        }
+        /* 📱 Estilos responsive */
+@media (max-width: 768px) {
+    body {
+        padding: 10px;
+        font-size: 14px;
+    }
+
+    table {
+        width: 100%;
+        font-size: 12px;
+    }
+
+    th, td {
+        padding: 6px;
+        word-wrap: break-word;
+    }
+
+    h2, h3 {
+        font-size: 18px;
+    }
+
+    .button, .volver, input[type="submit"] {
+        width: 90%;
+        display: block;
+        margin: 10px auto;
+        font-size: 14px;
+    }
+
+    select, input, textarea {
+        width: 90%;
+        font-size: 14px;
+    }
+}
     </style>
 </head>
 <body>
+
+<img src="img/default.png" id="fotoEstudiante" alt="Foto del Estudiante" class="foto-estudiante">
+<input type="file" id="inputFoto" accept="image/*" style="display:none;">
+<button class="subir-foto" onclick="document.getElementById('inputFoto').click()">📷 Cambiar Foto</button>
+
+<script>
+    // 🖼️ Cargar la imagen guardada desde localStorage (si existe)
+    const img = document.getElementById('fotoEstudiante');
+    const fileInput = document.getElementById('inputFoto');
+    const usuario = "<?php echo $_SESSION['usuario']; ?>"; // cada estudiante guarda su foto única
+    const key = "foto_" + usuario;
+
+    // Mostrar la foto guardada (si hay)
+    const guardada = localStorage.getItem(key);
+    if (guardada) {
+        img.src = guardada;
+    }
+
+    // Cuando se selecciona una nueva foto
+    fileInput.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            const base64 = event.target.result;
+            img.src = base64;
+            localStorage.setItem(key, base64); // guardar en el navegador
+        };
+        reader.readAsDataURL(file);
+    });
+</script>
+
+
+
 <h2>Bienvenido, <?php echo $nombre; ?></h2>
 <p><strong>Curso inscrito:</strong> <?php echo $curso . " - Gestión " . $gestion; ?></p>
 
 <h3>Notas</h3>
-
 
 <?php
 // 📌 Consulta de notas del estudiante
@@ -136,3 +252,5 @@ while ($fila = $resultado->fetch_assoc()) {
 
 <a href="logout.php">Cerrar sesión</a>
 
+</body>
+</html>

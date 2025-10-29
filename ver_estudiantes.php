@@ -3,7 +3,20 @@ include("conexion.php");
 
 $id_asignacion = $_GET["id_asignacion"];
 
-$sql = "SELECT i.id AS id_inscripcion, u.nombre_completo
+// ✅ Registrar observación (cuando se envía el formulario)
+if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["id_estudiante"])) {
+    $id_estudiante = $_POST["id_estudiante"];
+    $observacion = trim($_POST["observacion"]);
+
+    if (!empty($observacion)) {
+        $stmt = $conn->prepare("INSERT INTO observaciones (id_estudiante, id_asignacion, observacion) VALUES (?, ?, ?)");
+        $stmt->bind_param("iis", $id_estudiante, $id_asignacion, $observacion);
+        $stmt->execute();
+    }
+}
+
+// ✅ Listar estudiantes del curso
+$sql = "SELECT i.id AS id_inscripcion, e.id AS id_estudiante, u.nombre_completo
         FROM asignaciones a
         JOIN inscripciones i ON i.id_curso = a.id_curso
         JOIN estudiantes e ON e.id = i.id_estudiante
@@ -19,6 +32,8 @@ $estudiantes = $stmt->get_result();
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Estudiantes del Curso</title>
     <style>
         body {
@@ -33,19 +48,17 @@ $estudiantes = $stmt->get_result();
             margin-bottom: 20px;
         }
         table {
-            width: 80%;
+            width: 85%;
             margin: 0 auto;
             border-collapse: collapse;
             background: white;
             box-shadow: 0px 4px 12px rgba(0,0,0,0.3);
             border-radius: 10px;
-            overflow: hidden;
         }
         th, td {
-            padding: 12px;
+            padding: 10px;
             border: 1px solid #ccc;
             text-align: center;
-            font-size: 16px;
         }
         th {
             background: #002244;
@@ -54,29 +67,24 @@ $estudiantes = $stmt->get_result();
         tr:nth-child(even) {
             background: #f9f9f9;
         }
-        .btn {
-            padding: 6px 12px;
+        textarea {
+            width: 95%;
+            resize: none;
             border-radius: 6px;
-            text-decoration: none;
+            padding: 6px;
+            border: 1px solid #ccc;
             font-size: 14px;
-            margin: 2px;
-            cursor: pointer;
         }
-        .btn-eliminar {
-            background: #cc0000;
-            color: white;
-            border: none;
-        }
-        .btn-eliminar:hover {
-            background: #990000;
-        }
-        .btn-cardex {
+        input[type="submit"] {
             background: #004080;
             color: white;
             border: none;
+            border-radius: 6px;
+            padding: 6px 12px;
+            cursor: pointer;
         }
-        .btn-cardex:hover {
-            background: #0066cc;
+        input[type="submit"]:hover {
+            background: #cc0000;
         }
         .volver {
             display: block;
@@ -87,127 +95,75 @@ $estudiantes = $stmt->get_result();
             color: white;
             text-decoration: none;
             border-radius: 8px;
-            font-weight: bold;
             width: fit-content;
-            transition: background 0.3s ease;
         }
         .volver:hover {
             background: #cc0000;
         }
-        /* Modal */
-        .modal {
-            display: none;
-            position: fixed;
-            z-index: 9999;
-            left: 0; top: 0;
-            width: 100%; height: 100%;
-            background: rgba(0,0,0,0.6);
-            justify-content: center;
-            align-items: center;
-        }
-        .modal-content {
-            background: white;
-            padding: 20px;
-            border-radius: 10px;
-            width: 50%;
-            box-shadow: 0px 4px 12px rgba(0,0,0,0.4);
-            text-align: center;
-        }
-        .modal-content h3 {
-            margin-bottom: 15px;
-            color: #002244;
-        }
-        textarea {
-            width: 90%;
-            height: 100px;
-            padding: 10px;
-            border: 1px solid #ccc;
-            border-radius: 6px;
-            margin-bottom: 15px;
-        }
-        .cerrar {
-            background: #cc0000;
-            color: white;
-            padding: 8px 16px;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-        }
-        .cerrar:hover {
-            background: #990000;
-        }
-        .guardar {
-            background: #004080;
-            color: white;
-            padding: 8px 16px;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-        }
-        .guardar:hover {
-            background: #0066cc;
-        }
+        /* 📱 Estilos responsive */
+@media (max-width: 768px) {
+    body {
+        padding: 10px;
+        font-size: 14px;
+    }
+
+    table {
+        width: 100%;
+        font-size: 12px;
+    }
+
+    th, td {
+        padding: 6px;
+        word-wrap: break-word;
+    }
+
+    h2, h3 {
+        font-size: 18px;
+    }
+
+    .button, .volver, input[type="submit"] {
+        width: 90%;
+        display: block;
+        margin: 10px auto;
+        font-size: 14px;
+    }
+
+    select, input, textarea {
+        width: 90%;
+        font-size: 14px;
+    }
+}
+
     </style>
 </head>
 <body>
 
-<h2>📋 Estudiantes Inscritos</h2>
+<h2>📋 Lista de Estudiantes y Observaciones</h2>
 
-<table id="tablaEstudiantes">
+<table>
     <tr>
         <th>#</th>
         <th>Nombre Completo</th>
-        <th>Acciones</th>
+        <th>Observaciones</th>
     </tr>
     <?php 
     $contador = 1;
     while ($row = $estudiantes->fetch_assoc()): ?>
-    <tr id="fila<?= $row['id_inscripcion']; ?>">
+    <tr>
         <td><?= $contador++; ?></td>
-        <td><?= $row["nombre_completo"]; ?></td>
+        <td><?= htmlspecialchars($row["nombre_completo"]); ?></td>
         <td>
-            <button class="btn btn-cardex" onclick="abrirCardex('<?= $row['nombre_completo']; ?>')">📋 Ver Cardex</button>
-            <button class="btn btn-eliminar" onclick="confirmarEliminar(<?= $row['id_inscripcion']; ?>)">🗑 Eliminar</button>
+            <form method="POST" style="margin:0;">
+                <input type="hidden" name="id_estudiante" value="<?= $row["id_estudiante"]; ?>">
+                <textarea name="observacion" rows="2" placeholder="Escribe una observación..."></textarea><br>
+                <input type="submit" value="Guardar">
+            </form>
         </td>
     </tr>
     <?php endwhile; ?>
 </table>
 
 <a href="panel_profesor.php" class="volver">⬅️ Volver al Panel</a>
-
-<!-- Modal Cardex -->
-<div class="modal" id="modalCardex">
-    <div class="modal-content">
-        <h3 id="tituloCardex">Cardex del Estudiante</h3>
-        <textarea placeholder="Escribe observaciones del estudiante..."></textarea><br>
-        <button class="guardar">💾 Guardar</button>
-        <button class="cerrar" onclick="cerrarCardex()">❌ Cerrar</button>
-    </div>
-</div>
-
-<script>
-function abrirCardex(nombre) {
-    document.getElementById("tituloCardex").innerText = "Cardex de " + nombre;
-    document.getElementById("modalCardex").style.display = "flex";
-}
-function cerrarCardex() {
-    document.getElementById("modalCardex").style.display = "none";
-}
-function confirmarEliminar(id) {
-    if (confirm("¿Seguro que quieres eliminar este estudiante de la lista?")) {
-        fetch("eliminar_estudiante.php?id_inscripcion=" + id)
-        .then(res => res.text())
-        .then(data => {
-            if (data.includes("OK")) {
-                document.getElementById("fila" + id).remove();
-                alert("✅ Estudiante eliminado correctamente");
-            } else {
-                alert("❌ Error al eliminar");
-            }
-        });
-    }
-}
-</script>
 
 </body>
 </html>
