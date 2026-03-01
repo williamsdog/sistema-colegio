@@ -99,39 +99,38 @@ while ($fila = $resultado->fetch_assoc()) {
             background: #990000;
         }
         /* 📱 Estilos responsive */
-@media (max-width: 768px) {
-    body {
-        padding: 10px;
-        font-size: 14px;
-    }
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+                font-size: 14px;
+            }
 
-    table {
-        width: 100%;
-        font-size: 12px;
-    }
+            table {
+                width: 100%;
+                font-size: 12px;
+            }
 
-    th, td {
-        padding: 6px;
-        word-wrap: break-word;
-    }
+            th, td {
+                padding: 6px;
+                word-wrap: break-word;
+            }
 
-    h2, h3 {
-        font-size: 18px;
-    }
+            h2, h3 {
+                font-size: 18px;
+            }
 
-    .button, .volver, input[type="submit"] {
-        width: 90%;
-        display: block;
-        margin: 10px auto;
-        font-size: 14px;
-    }
+            .button, .volver, input[type="submit"] {
+                width: 90%;
+                display: block;
+                margin: 10px auto;
+                font-size: 14px;
+            }
 
-    select, input, textarea {
-        width: 90%;
-        font-size: 14px;
-    }
-}
-
+            select, input, textarea {
+                width: 90%;
+                font-size: 14px;
+            }
+        }
     </style>
 </head>
 <body>
@@ -145,25 +144,41 @@ while ($fila = $resultado->fetch_assoc()) {
         <th>Trimestre 2</th>
         <th>Trimestre 3</th>
         <th>Promedio Final</th>
+      
     </tr>
-    <?php foreach ($estudiantes as $nombre => $notas): 
-        $promedioFinal = "-";
-        if ($notas["1"] !== "-" || $notas["2"] !== "-" || $notas["3"] !== "-") {
-            $sum = 0; $count = 0;
-            foreach ($notas as $n) {
-                if ($n !== "-") { $sum += $n; $count++; }
-            }
-            $promedioFinal = $count > 0 ? round($sum / $count, 2) : "-";
+
+<?php foreach ($estudiantes as $nombre => $notas): 
+    $promedioFinal = "-";
+    if ($notas["1"] !== "-" || $notas["2"] !== "-" || $notas["3"] !== "-") {
+        $sum = 0; $count = 0;
+        foreach ($notas as $n) {
+            if ($n !== "-") { $sum += $n; $count++; }
         }
-    ?>
-    <tr>
-        <td><?php echo $nombre; ?></td>
-        <td><?php echo $notas["1"]; ?></td>
-        <td><?php echo $notas["2"]; ?></td>
-        <td><?php echo $notas["3"]; ?></td>
-        <td><strong><?php echo $promedioFinal; ?></strong></td>
-    </tr>
-    <?php endforeach; ?>
+        $promedioFinal = $count > 0 ? round($sum / $count, 2) : "-";
+    }
+?>
+<tr>
+    <td><?php echo $nombre; ?></td>
+
+    <td style="color: <?= ($notas['1'] !== '-' && $notas['1'] < 51) ? 'red' : 'black'; ?>;">
+        <?= $notas['1']; ?>
+    </td>
+
+    <td style="color: <?= ($notas['2'] !== '-' && $notas['2'] < 51) ? 'red' : 'black'; ?>;">
+        <?= $notas['2']; ?>
+    </td>
+
+    <td style="color: <?= ($notas['3'] !== '-' && $notas['3'] < 51) ? 'red' : 'black'; ?>;">
+        <?= $notas['3']; ?>
+    </td>
+
+    <td style="font-weight:bold; color: <?= ($promedioFinal !== '-' && $promedioFinal < 51) ? 'red' : '#004080'; ?>;">
+        <?= $promedioFinal; ?>
+    </td>
+    
+</tr>
+<?php endforeach; ?>
+
 </table>
 
 <a href="panel_profesor.php" class="button">⬅️ Volver al Panel</a>

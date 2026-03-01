@@ -50,15 +50,39 @@ $stmt->bind_param("i", $id_estudiante);
 $stmt->execute();
 $notas = $stmt->get_result();
 
-// ✅ Obtener asistencias
-$sql_asist = "SELECT fecha, estado FROM asistencias WHERE id_estudiante = ? ORDER BY fecha DESC";
-$stmt = $conn->prepare($sql_asist);
-if (!$stmt) {
-    die("❌ Error en la consulta de asistencias: " . $conn->error);
-}
+// ✅ Obtener meses con asistencias
+$sql_meses = "
+SELECT 
+    DATE_FORMAT(fecha, '%Y-%m') AS mes,
+    DATE_FORMAT(fecha, '%M %Y') AS mes_texto
+FROM asistencias
+WHERE id_estudiante = ?
+GROUP BY mes
+ORDER BY mes DESC
+";
+$stmt = $conn->prepare($sql_meses);
 $stmt->bind_param("i", $id_estudiante);
 $stmt->execute();
-$asistencias = $stmt->get_result();
+$meses = $stmt->get_result();
+
+// Mes seleccionado
+$mesSeleccionado = $_GET["mes"] ?? null;
+
+// Si se selecciona un mes, traer asistencias de ese mes
+if ($mesSeleccionado) {
+    $sql_asist = "
+    SELECT fecha, estado 
+    FROM asistencias 
+    WHERE id_estudiante = ?
+      AND DATE_FORMAT(fecha, '%Y-%m') = ?
+    ORDER BY fecha
+    ";
+    $stmt = $conn->prepare($sql_asist);
+    $stmt->bind_param("is", $id_estudiante, $mesSeleccionado);
+    $stmt->execute();
+    $asistencias = $stmt->get_result();
+}
+
 
 // ✅ Obtener observaciones con materia
 $sql_obs = "SELECT o.fecha, o.observacion, m.nombre AS materia
@@ -206,23 +230,53 @@ $observaciones = $stmt->get_result();
 
 <div class="card">
     <h3>📅 Asistencias</h3>
-    <table>
-        <tr>
-            <th>Fecha</th>
-            <th>Estado</th>
-        </tr>
-        <?php if ($asistencias->num_rows > 0): ?>
-            <?php while ($a = $asistencias->fetch_assoc()): ?>
-            <tr>
-                <td><?= $a["fecha"] ?></td>
-                <td><?= $a["estado"] ?></td>
-            </tr>
+    <!-- Botones de meses -->
+    <div style="margin-bottom:15px;">
+        <?php if ($meses->num_rows > 0): ?>
+            <?php while ($m = $meses->fetch_assoc()): ?>
+                <a href="?id=<?= $id_estudiante ?>&mes=<?= $m['mes'] ?>"
+                   style="
+                   padding:8px 15px;
+                   background:#004080;
+                   color:white;
+                   border-radius:8px;
+                   text-decoration:none;
+                   margin:5px;
+                   display:inline-block;">
+                   <?= ucfirst($m['mes_texto']) ?>
+                </a>
             <?php endwhile; ?>
         <?php else: ?>
-            <tr><td colspan="2">📭 Sin registros de asistencia</td></tr>
+            <p>📭 Sin registros de asistencia</p>
         <?php endif; ?>
-    </table>
+    </div>
+
+    <!-- Tabla del mes seleccionado -->
+    <?php if (isset($asistencias)): ?>
+        <table>
+            <tr>
+                <th>Fecha</th>
+                <th>Estado</th>
+            </tr>
+            <?php if ($asistencias->num_rows > 0): ?>
+                <?php while ($a = $asistencias->fetch_assoc()): ?>
+                    <?php
+                        $color = ($a["estado"] == "Falta") ? "red" : "green";
+                    ?>
+                    <tr>
+                        <td><?= date("d/m/Y", strtotime($a["fecha"])) ?></td>
+                        <td style="color:<?= $color ?>; font-weight:bold;">
+                            <?= $a["estado"] ?>
+                        </td>
+                    </tr>
+                <?php endwhile; ?>
+            <?php else: ?>
+                <tr><td colspan="2">📭 Sin asistencias este mes</td></tr>
+            <?php endif; ?>
+        </table>
+    <?php endif; ?>
 </div>
+
 
 <div class="card">
     <h3>🗒️ Observaciones</h3>

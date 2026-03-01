@@ -50,17 +50,16 @@ $gestion = $insc["gestion"];
     <div style="margin: 20px;">
        
     <a class="button" href="tarea_estudiante.php">📚 Ver Tareas</a>
-    <br></br>
+    <br><br>
     <a class="button" href="mis_tareas_calificadas.php">📑 Mis Tareas y Calificaciones</a>
 
-    
 </div>
 
     <style>
         body { 
             font-family: Arial; 
             text-align: center; 
-            background: linear-gradient(135deg, #e8f0ff, #ffffff); /* tonos suaves azul y blanco */
+            background: linear-gradient(135deg, #e8f0ff, #ffffff); 
             margin: 0;
             padding: 0;
         }
@@ -80,7 +79,6 @@ $gestion = $insc["gestion"];
             background: #004080; 
             color: white; 
         }
-        /* 📸 Foto del estudiante */
         .foto-estudiante {
             position: absolute;
             top: 20px;
@@ -108,39 +106,14 @@ $gestion = $insc["gestion"];
         .subir-foto:hover {
             background: #cc0000;
         }
-        /* 📱 Estilos responsive */
-@media (max-width: 768px) {
-    body {
-        padding: 10px;
-        font-size: 14px;
-    }
 
-    table {
-        width: 100%;
-        font-size: 12px;
-    }
-
-    th, td {
-        padding: 6px;
-        word-wrap: break-word;
-    }
-
-    h2, h3 {
-        font-size: 18px;
-    }
-
-    .button, .volver, input[type="submit"] {
-        width: 90%;
-        display: block;
-        margin: 10px auto;
-        font-size: 14px;
-    }
-
-    select, input, textarea {
-        width: 90%;
-        font-size: 14px;
-    }
-}
+        /* Responsive */
+        @media (max-width: 768px) {
+            table { width: 100%; font-size: 12px; }
+            th, td { padding: 6px; }
+            .foto-estudiante { width: 70px; height: 70px; top: 10px; right: 10px; }
+            .subir-foto { top: 90px; right: 15px; font-size: 12px; padding: 4px 8px; }
+        }
     </style>
 </head>
 <body>
@@ -150,19 +123,14 @@ $gestion = $insc["gestion"];
 <button class="subir-foto" onclick="document.getElementById('inputFoto').click()">📷 Cambiar Foto</button>
 
 <script>
-    // 🖼️ Cargar la imagen guardada desde localStorage (si existe)
     const img = document.getElementById('fotoEstudiante');
     const fileInput = document.getElementById('inputFoto');
-    const usuario = "<?php echo $_SESSION['usuario']; ?>"; // cada estudiante guarda su foto única
+    const usuario = "<?php echo $_SESSION['usuario']; ?>";
     const key = "foto_" + usuario;
 
-    // Mostrar la foto guardada (si hay)
     const guardada = localStorage.getItem(key);
-    if (guardada) {
-        img.src = guardada;
-    }
+    if (guardada) img.src = guardada;
 
-    // Cuando se selecciona una nueva foto
     fileInput.addEventListener('change', function(e) {
         const file = e.target.files[0];
         if (!file) return;
@@ -171,21 +139,45 @@ $gestion = $insc["gestion"];
         reader.onload = function(event) {
             const base64 = event.target.result;
             img.src = base64;
-            localStorage.setItem(key, base64); // guardar en el navegador
+            localStorage.setItem(key, base64);
         };
         reader.readAsDataURL(file);
     });
 </script>
 
-
-
 <h2>Bienvenido, <?php echo $nombre; ?></h2>
+
+<?php if (strpos($curso, "6") !== false): ?>
+    <a class="button" href="mi_promo.php">🎓 Mi Foto de Promoción</a>
+<?php endif; ?>
+
 <p><strong>Curso inscrito:</strong> <?php echo $curso . " - Gestión " . $gestion; ?></p>
+
+<?php 
+$cursoDetectado = strtolower($curso);
+
+if (
+    strpos($cursoDetectado, "6") !== false ||
+    strpos($cursoDetectado, "sexto") !== false
+): ?>
+    <a class="button" href="mi_promo.php">🎓 Subir Mi Foto Promo</a>
+<?php endif; ?>
+
+<?php 
+$cursoDetectado = strtolower($curso);
+
+if (
+    strpos($cursoDetectado, "6") !== false ||
+    strpos($cursoDetectado, "sexto") !== false
+): ?>
+<a class="button" href="galeria_promo.php">🎓 Ver Galería Promoción</a>
+<?php endif; ?>
+
 
 <h3>Notas</h3>
 
 <?php
-// 📌 Consulta de notas del estudiante
+// Consulta de notas
 $sql = "SELECT m.nombre AS materia, n.trimestre, n.promedio, 
                c.nombre AS curso, c.paralelo, i.gestion
         FROM notas n
@@ -200,7 +192,6 @@ $stmt->bind_param("i", $id_estudiante);
 $stmt->execute();
 $resultado = $stmt->get_result();
 
-// 📌 Agrupar notas por materia
 $materias = [];
 while ($fila = $resultado->fetch_assoc()) {
     $materia = $fila['materia'];
@@ -217,7 +208,36 @@ while ($fila = $resultado->fetch_assoc()) {
         $materias[$materia][$fila['trimestre']] = $fila['promedio'];
     }
 }
+
+/* 🔥 Detectar si hay reprobación */
+$reprobado = false;
+
+foreach ($materias as $m => $datos) {
+
+    foreach (["1", "2", "3"] as $t) {
+        if ($datos[$t] !== "-" && $datos[$t] < 51) {
+            $reprobado = true;
+        }
+    }
+
+    $sum = 0; 
+    $count = 0;
+    foreach (["1","2","3"] as $t) {
+        if ($datos[$t] !== "-") { $sum += $datos[$t]; $count++; }
+    }
+
+    if ($count > 0) {
+        $final = round($sum / $count, 2);
+        if ($final < 51) {
+            $reprobado = true;
+        }
+    }
+}
 ?>
+
+<?php if ($reprobado): ?>
+
+<?php endif; ?>
 
 <table border="1" cellpadding="8" cellspacing="0" style="margin:auto; text-align:center;">
     <tr>
@@ -230,7 +250,6 @@ while ($fila = $resultado->fetch_assoc()) {
         <th>Gestión</th>
     </tr>
     <?php foreach ($materias as $materia => $datos): 
-        // 📌 Calcular promedio final
         $promedioFinal = "-";
         $sum = 0; $count = 0;
         foreach (["1","2","3"] as $t) {
@@ -241,10 +260,10 @@ while ($fila = $resultado->fetch_assoc()) {
     <tr>
         <td><?= $datos["curso"]; ?></td>
         <td><?= $materia; ?></td>
-        <td><?= $datos["1"]; ?></td>
-        <td><?= $datos["2"]; ?></td>
-        <td><?= $datos["3"]; ?></td>
-        <td><strong><?= $promedioFinal; ?></strong></td>
+        <td style="color: <?= ($datos['1'] !== '-' && $datos['1'] < 51) ? 'red' : 'black'; ?>;"><?= $datos["1"]; ?></td>
+        <td style="color: <?= ($datos['2'] !== '-' && $datos['2'] < 51) ? 'red' : 'black'; ?>;"><?= $datos["2"]; ?></td>
+        <td style="color: <?= ($datos['3'] !== '-' && $datos['3'] < 51) ? 'red' : 'black'; ?>;"><?= $datos["3"]; ?></td>
+        <td style="font-weight:bold; color: <?= ($promedioFinal !== '-' && $promedioFinal < 51) ? 'red' : '#004080'; ?>;"><?= $promedioFinal; ?></td>
         <td><?= $datos["gestion"]; ?></td>
     </tr>
     <?php endforeach; ?>

@@ -135,12 +135,14 @@ if (isset($_POST["asignar_estudiante"])) {
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Panel del Administrador</title>
+    <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel del Administrador</title>
+    
 
     <style>
          
-        body { font-family: Arial; background: #f3f3f3; text-align: center; background-image: url(asdasd.jpg);}
+        body { font-family: Arial; background: #f3f3f3; text-align: center; background-image: url(img/asdasd.jpg);}
 
         .menu { margin: 20px; }
         .menu button {
@@ -182,6 +184,8 @@ if (isset($_POST["asignar_estudiante"])) {
     h2, h3 {
         font-size: 18px;
     }
+
+
 
     .button, .volver, input[type="submit"] {
         width: 90%;
@@ -234,6 +238,7 @@ if (isset($_POST["asignar_estudiante"])) {
             <p>Materias</p>
         </div>
     </a>
+    
 </div>
 
 
@@ -498,6 +503,18 @@ $ranking = $conn->query($sqlRanking);
     background: #ffe6e6;
 }
 </style>
+<a href="cerrar_gestion.php"
+   onclick="return confirm('¿Seguro que deseas cerrar la gestión?');"
+   style="
+    display:inline-block;
+    padding:12px 20px;
+    background:#b30000;
+    color:white;
+    border-radius:8px;
+    text-decoration:none;
+   ">
+🔒 Cerrar Gestión
+</a>
 </body>
 
 </html>
